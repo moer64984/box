@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TF2 常青饰品箱 &amp; 战绘箱模拟开箱器 (STN / BP 参考价)</title>
+  <style>
+    :root {
+      --bg-0: #15120f;
+      --bg-1: #201c18;
+      --bg-2: #2b2520;
+      --bg-3: #362f28;
+      --border: #4a3f35;
+      --text: #ece6dc;
+      --muted: #a69a88;
+      --amber: #cf6a32;
+      --gold: #e5b84b;
+      --green: #6fbf73;
+      --red: #e05d5d;
+
+      /* TF2 Grade Colors */
+      --g-mercenary: #4b69ff;
+      --g-commando: #8847ff;
+      --g-assassin: #d32ce6;
+      --g-elite: #eb4b4b;
+      --q-strange: #cf6a32;
+      --q-unusual: #8650ac;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2a2118 0%, var(--bg-0) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+    a { color: #f0b66d; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      background: rgba(21, 18, 15, 0.92);
+      border-bottom: 2px solid var(--amber);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #cf6a32, #8e3b17);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      letter-spacing: 0.5px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; }
+
+    .settings-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .setting-chip {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+    }
+    .setting-chip input[type="number"] {
+      width: 56px;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-size: 12px;
+      text-align: right;
+    }
+    .setting-chip input[type="checkbox"] { accent-color: var(--amber); cursor: pointer; }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Case Grid */
+    .case-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .case-card {
+      background: var(--bg-2);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+    .case-card:hover { border-color: #8c7054; transform: translateY(-2px); }
+    .case-card.active {
+      border-color: var(--gold);
+      background: linear-gradient(160deg, #352a1e 0%, var(--bg-2) 100%);
+      box-shadow: 0 0 0 1px rgba(229, 184, 75, 0.35);
+    }
+    .case-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .case-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #3d3328;
+      color: #f3d28f;
+    }
+    .case-tag.wp { background: #1e3b4d; color: #7ed1ff; }
+    .case-name-zh { font-weight: 700; font-size: 14px; color: var(--text); }
+    .case-name-en { font-size: 11px; color: var(--muted); }
+    .case-meta {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+    .price-ref { color: var(--gold); font-weight: 600; }
+
+    /* Roulette */
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stage-case-info h2 { font-size: 18px; color: var(--text); }
+    .stage-case-info p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .roulette-wrap {
+      position: relative;
+      height: 142px;
+      background: #100e0c;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .roulette-wrap::before,
+    .roulette-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 80px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .roulette-wrap::before { left: 0; background: linear-gradient(90deg, #100e0c 15%, transparent); }
+    .roulette-wrap::after { right: 0; background: linear-gradient(270deg, #100e0c 15%, transparent); }
+    .roulette-needle {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      margin-left: -1.5px;
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(229, 184, 75, 0.9);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .roulette-track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      gap: 8px;
+      padding-left: 0;
+      will-change: transform;
+    }
+    .r-card {
+      flex: 0 0 148px;
+      height: 112px;
+      border-radius: 6px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-bottom: 4px solid var(--g-mercenary);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .r-card.grade-commando { border-bottom-color: var(--g-commando); }
+    .r-card.grade-assassin { border-bottom-color: var(--g-assassin); }
+    .r-card.grade-elite { border-bottom-color: var(--g-elite); }
+    .r-card.is-unusual {
+      border-color: var(--q-unusual);
+      border-bottom-color: var(--q-unusual);
+      background: linear-gradient(180deg, #321d42 0%, #1c1324 100%);
+      box-shadow: inset 0 0 18px rgba(134, 80, 172, 0.55);
+    }
+    .r-card.is-strange:not(.is-unusual) {
+      box-shadow: inset 0 0 12px rgba(207, 106, 50, 0.45);
+    }
+    .r-grade-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .r-title {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .r-sub {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--bg-3);
+      color: var(--text);
+      transition: filter 0.12s ease, transform 0.08s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #d87435, #a9471a);
+      border-color: #f0955a;
+      color: #fff;
+    }
+    .btn-ten {
+      background: linear-gradient(135deg, #8b5e22, #634115);
+      border-color: var(--gold);
+      color: #fff4d1;
+    }
+    .btn-ghost { background: transparent; color: var(--muted); padding: 7px 12px; font-size: 12px; }
+    .btn-danger { background: #4a2323; border-color: #7d3636; color: #ffb3b3; padding: 7px 12px; font-size: 12px; }
+
+    /* Last drop banner */
+    .result-banner {
+      margin-top: 14px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: none;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .result-banner.show { display: flex; }
+    .result-main { display: flex; flex-direction: column; gap: 3px; }
+    .result-name { font-size: 16px; font-weight: 800; }
+    .result-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .result-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ext-link {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      color: #f0c078;
+    }
+    .ext-link:hover { background: var(--bg-3); text-decoration: none; }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-value { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    .grade-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .filter-row select {
+      background: var(--bg-0);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 640px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(74, 63, 53, 0.55);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 600; background: var(--bg-2); position: sticky; top: 0; }
+    tr:hover td { background: rgba(255, 255, 255, 0.025); }
+
+    .src-badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-weight: 700;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .src-stn { background: #214634; color: #79e29c; }
+    .src-est { background: #473b22; color: #e8c776; }
+    .src-cust { background: #273e5c; color: #8bc4ff; }
+
+    .price-edit-input {
+      width: 72px;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+      text-align: right;
+    }
+    .inv-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+      font-size: 13px;
+    }
+    .note-box {
+      background: rgba(229, 184, 75, 0.08);
+      border: 1px solid rgba(229, 184, 75, 0.3);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 11px;
+      color: #dfd0ae;
+      line-height: 1.55;
+    }
+    footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .brand h1 { font-size: 15px; }
+      .r-card { flex: 0 0 128px; height: 102px; }
+      .roulette-wrap { height: 130px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-badge">TF2 SIM</span>
+        <div>
+          <h1>常青饰品箱 &amp; 战绘箱开箱模拟器</h1>
+          <small>STN.Trading / Backpack.tf 参考价 · 2026 年 12 月快照</small>
+        </div>
+      </div>
+      <div class="settings-bar">
+        <label class="setting-chip" title="每把曼恩/专属钥匙折合精炼金属 (2026-12 参考 ~65.39 ref)">
+          1 Key = <input id="cfgKeyRef" type="number" step="0.1" min="1" value="65.39" /> ref
+        </label>
+        <label class="setting-chip" title="每把钥匙美元参考价">
+          $ <input id="cfgKeyUsd" type="number" step="0.01" min="0.1" value="1.67" />
+        </label>
+        <label class="setting-chip" title="每把钥匙人民币参考价 (可按市场价自行调整)">
+          ¥ <input id="cfgKeyCny" type="number" step="0.1" min="0.1" value="12.0" />
+        </label>
+        <label class="setting-chip" title="至 2027-01-07 前开启饰品箱可出 2026 圣诞帽饰特效">
+          <input id="cfgSmissmas" type="checkbox" checked /> 2026 圣诞特效池
+        </label>
+        <label class="setting-chip">
+          <input id="cfgSkipAnim" type="checkbox" /> 跳过动画
+        </label>
+        <label class="setting-chip">
+          <input id="cfgSound" type="checkbox" checked /> 音效
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Case selector -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>1. 选择箱子（7 款常青饰品箱 + 1 款人气战绘箱）</span>
+        <span style="font-size:11px;color:var(--muted);font-weight:400;">单次成本 = 对应专属钥匙 (1 Key) + 箱子参考价</span>
+      </div>
+      <div id="caseGrid" class="case-grid"></div>
+    </section>
+
+    <!-- 2. Unbox Stage -->
+    <section class="panel">
+      <div class="stage-header">
+        <div class="stage-case-info">
+          <h2 id="activeCaseTitle">—</h2>
+          <p id="activeCaseDesc">—</p>
+        </div>
+        <div id="activeCaseLinks" class="result-links"></div>
+      </div>
+
+      <div class="roulette-wrap" id="rouletteWrap">
+        <div class="roulette-needle"></div>
+        <div class="roulette-track" id="rouletteTrack"></div>
+      </div>
+
+      <div class="controls-row">
+        <div class="btn-group">
+          <button id="btnOpen1" class="btn-primary">开 1 个箱子</button>
+          <button id="btnOpen10" class="btn-ten">连开 10 个</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);" id="probHint">
+          概率基准：雇佣兵 80% / 特种兵 16% / 刺客 3.2% / 精英 0.8% · 奇异 ~10% · 稀有 ~0.66%
+        </div>
+      </div>
+
+      <div id="resultBanner" class="result-banner">
+        <div class="result-main">
+          <div id="resName" class="result-name"></div>
+          <div id="resMeta" class="result-meta"></div>
+        </div>
+        <div id="resLinks" class="result-links"></div>
+      </div>
+    </section>
+
+    <!-- 3. Stats -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>模拟账本与统计</span>
+        <button id="btnReset" class="btn-danger">清空记录</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">累计开箱</div>
+          <div class="stat-value" id="stCount">0</div>
+          <div class="stat-sub" id="stUnusualRate">稀有出货: 0 次</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">累计花费 (含箱子)</div>
+          <div class="stat-value" id="stCost">0.00 ref</div>
+          <div class="stat-sub" id="stCostAlt">0.00 Key / ¥0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">产出总估价</div>
+          <div class="stat-value" id="stValue">0.00 ref</div>
+          <div class="stat-sub" id="stValueAlt">0.00 Key / ¥0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">净盈亏 &amp; 回报率</div>
+          <div class="stat-value" id="stProfit">0.00 ref</div>
+          <div class="stat-sub" id="stRoi">ROI: —</div>
+        </div>
+      </div>
+      <div class="grade-pills" id="gradePills"></div>
+    </section>
+
+    <!-- 4. Tabs: Inventory & Contents -->
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="inventory">开箱记录 / 背包</button>
+        <button class="tab-btn" data-tab="contents">当前箱子内容 &amp; 自定义改价</button>
+      </div>
+
+      <div id="tab-inventory" class="tab-pane active">
+        <div class="filter-row">
+          <label>筛选:
+            <select id="invFilter">
+              <option value="all">全部物品</option>
+              <option value="unusual">仅稀有 (Unusual)</option>
+              <option value="strange">仅奇异 (Strange)</option>
+              <option value="high">高价值 (≥ 1 Key)</option>
+            </select>
+          </label>
+          <label>排序:
+            <select id="invSort">
+              <option value="newest">最新开出</option>
+              <option value="value">价值从高到低</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>物品名称</th>
+                <th>来源箱子</th>
+                <th>级别 / 磨损</th>
+                <th>参考单价</th>
+                <th>实时查价</th>
+              </tr>
+            </thead>
+            <tbody id="invBody"></tbody>
+          </table>
+          <div id="invEmpty" class="inv-empty">还没有开过箱子，点上面「开 1 个箱子」或「连开 10 个」试试手气！</div>
+        </div>
+      </div>
+
+      <div id="tab-contents" class="tab-pane">
+        <div class="note-box" style="margin-bottom:10px;">
+          <strong>价格与数据说明：</strong>
+          标有 <span class="src-badge src-stn">STN</span> 的条目参考 2026 年 12 月 STN.Trading 挂单/区间（不含特殊涂漆与连杀加成）；标有 <span class="src-badge src-est">估算</span> 的条目为模拟器默认占位估价，你可以直接在右侧输入框改价（以 <strong>ref</strong> 为单位，按当前 1 Key 汇率自动换算），修改后自动存入浏览器。稀有品质（Unusual）实际价格高度依赖特效与需求，此处仅做分级估算，请以右侧 STN / Backpack.tf 实时页面为准。
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>分级</th>
+                <th>英文原名 (可搜价)</th>
+                <th>基础参考价 (ref)</th>
+                <th>折合 Key</th>
+                <th>来源 / 改价</th>
+                <th>直达链接</th>
+              </tr>
+            </thead>
+            <tbody id="contentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    仅供娱乐与概率体验，不涉及真实交易或充值。概率基准取自 TF2 社区公开统计；Smissmas 2026 特效名单与各箱物品取自 Official TF2 Wiki 与 Steam 市场。
+  </footer>
+
+  <script>
+    // ===== TF2 常量与概率 =====
+    const GRADE_INFO = {
+      mercenary: { label: '雇佣兵级', en: 'Mercenary', color: '#4b69ff', weight: 80.0 },
+      commando:  { label: '特种兵级', en: 'Commando',  color: '#8847ff', weight: 16.0 },
+      assassin:  { label: '刺客级',   en: 'Assassin',  color: '#d32ce6', weight: 3.2 },
+      elite:     { label: '精英级',   en: 'Elite',     color: '#eb4b4b', weight: 0.8 }
+    };
+
+    const UNUSUAL_CHANCE = 0.0066; // ~0.66% 社区实测基准
+    const STRANGE_CHANCE = 0.10;   // ~10% 基准
+
+    // 2026 圣诞新增 7 款帽饰特效（TF2 Wiki Smissmas 2026）
+    const SMISSMAS_2026_EFFECTS = [
+      'Celestial Dial', 'Celestial Gyre', 'Celestial Aegis',
+      'Company Gift', 'Blessed Snowflakes', 'Fimbulwinter', 'Gilded Snowflakes'
+    ];
+    // 战绘箱基础特效（Steam Market）
+    const WARPAINT_EFFECTS = ['Hot', 'Isotope', 'Cool'];
+    // 非圣诞期间常青帽饰箱常见代表特效池
+    const CLASSIC_COSMETIC_EFFECTS = [
+      'Burning Flames', 'Scorching Flames', 'Sunbeams', 'Circling Heart',
+      'Haunted Ghosts', 'Blizzardy Storm', 'Disco Beat Down', 'Vivid Plasma', 'Steaming'
+    ];
+    // 战绘磨损（模拟分布与价格倍率）
+    const WEARS = [
+      { name: 'Factory New',    zh: '崭新出厂', mult: 3.2, weight: 10 },
+      { name: 'Minimal Wear',   zh: '略有磨损', mult: 1.7, weight: 20 },
+      { name: 'Field-Tested',   zh: '久经沙场', mult: 1.0, weight: 40 },
+      { name: 'Well-Worn',      zh: '破损不堪', mult: 0.65, weight: 20 },
+      { name: 'Battle Scarred', zh: '战痕累累', mult: 0.45, weight: 10 }
+    ];
+
+    // 价格单位统一按 "ref"（1 Key 按右上角设置实时折算，默认 65.39 ref）
+    const K = (keys, ref = 0) => Math.round((keys * 65.39 + ref) * 100) / 100;
+
+    // 8 个箱子数据（可在代码内自由增删条目；src: 'stn' 表示本次核实 STN 参考，'est' 表示估算占位）
+    const CASES = [
+      {
+        id: 'crimson_cache',
+        series: 133,
+        nameZh: '绯红储藏箱 (Crimson Cache)',
+        nameEn: 'Crimson Cache Case',
+        type: 'cosmetic',
+        casePriceRef: 6.77,
+        casePriceSrc: 'stn',
+        rosterNote: '已录入核实核心饰品 17/19 件 · 尖叫要塞 2021',
+        effects: ['Tempered Thorns', 'Devilish Diablo', ...CLASSIC_COSMETIC_EFFECTS.slice(0, 5)],
+        items: [
+          // Elite
+          { name: 'Towering Patch of Pumpkins', grade: 'elite', ref: 17.22, src: 'stn', strangeMult: 5.5, unusualBaseKeys: 48, canUnusual: true },
+          // Assassin
+          { name: 'Wandering Wraith',           grade: 'assassin', ref: 16, src: 'est', strangeMult: 6, unusualBaseKeys: 24, canUnusual: true },
+          { name: 'The Bone Cone',              grade: 'assassin', ref: 12, src: 'est', strangeMult: 5, unusualBaseKeys: 18, canUnusual: true },
+          { name: 'Gruesome Gourd',             grade: 'assassin', ref: 10, src: 'est', strangeMult: 5, unusualBaseKeys: 16, canUnusual: true },
+          // Commando
+          { name: 'Second-Head Headwear',       grade: 'commando', ref: 15, src: 'est', strangeMult: 5, unusualBaseKeys: 22, canUnusual: true },
+          { name: 'Alakablamicon',              grade: 'commando', ref: 8,  src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: true },
+          { name: 'Goalkeeper',                 grade: 'commando', ref: 10, src: 'est', strangeMult: 5, unusualBaseKeys: 16, canUnusual: true },
+          { name: 'Eyequarium',                 grade: 'commando', ref: 9,  src: 'est', strangeMult: 5, unusualBaseKeys: 16, canUnusual: true },
+          { name: 'Hook, Line, and Thinker',    grade: 'commando', ref: 7,  src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: true },
+          { name: 'Optic Nerve',                grade: 'commando', ref: 8,  src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: true },
+          // Mercenary
+          { name: "Trickster's Treats",         grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: true },
+          { name: 'Scariest Mask EVER',         grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: true },
+          { name: 'Beanie the All-Gnawing',     grade: 'mercenary', ref: 4.5, src: 'est', strangeMult: 5, unusualBaseKeys: 14, canUnusual: true },
+          { name: 'Twisted Topper',             grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 4, unusualBaseKeys: 13, canUnusual: true },
+          { name: 'Spooky Head-Bouncers',       grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 13, canUnusual: true },
+          { name: 'Creepy Crawlers',            grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 11, canUnusual: true },
+          { name: 'Hat Outta Hell',             grade: 'mercenary', ref: 3.2, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: true },
+          { name: 'Death Stare',                grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 11, canUnusual: true },
+          { name: 'Smiling Somen',              grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 4, unusualBaseKeys: 13, canUnusual: true }
+        ]
+      },
+      {
+        id: 'blue_moon',
+        series: 119,
+        nameZh: '蓝月饰品箱 (Blue Moon)',
+        nameEn: 'Blue Moon Cosmetic Case',
+        type: 'cosmetic',
+        casePriceRef: 2.22,
+        casePriceSrc: 'stn',
+        rosterNote: '已录入核实核心饰品 15/19 件 · 穿搭硬通货多',
+        effects: CLASSIC_COSMETIC_EFFECTS,
+        items: [
+          // Elite (占位映射：Blue Moon 核心高人气项)
+          { name: 'Scourge of the Sky',     grade: 'elite',     ref: 45, src: 'est', strangeMult: 6, unusualBaseKeys: 45, canUnusual: false },
+          // Assassin
+          { name: 'Cold Case',              grade: 'assassin',  ref: 28, src: 'est', strangeMult: 5, unusualBaseKeys: 30, canUnusual: false },
+          { name: "Assassin's Attire",      grade: 'assassin',  ref: 65, src: 'est', strangeMult: 4.5, unusualBaseKeys: 30, canUnusual: false },
+          { name: 'Hot Case',               grade: 'assassin',  ref: 10, src: 'est', strangeMult: 3.59, unusualBaseKeys: 20, canUnusual: false, note: 'Strange STN ~35.88 ref' },
+          // Commando
+          { name: 'Blizzard Britches',      grade: 'commando',  ref: 22, src: 'est', strangeRef: K(3, 52.44), unusualBaseKeys: 22, canUnusual: false, note: 'Strange STN ~3k 52.44r' },
+          { name: 'The Frag Proof Fragger', grade: 'commando',  ref: 24.66, src: 'stn', strangeMult: 5, unusualBaseKeys: 26, canUnusual: true },
+          { name: "Punk's Pomp",            grade: 'commando',  ref: 9,  src: 'est', strangeMult: 4, unusualBaseKeys: 20, canUnusual: true },
+          { name: 'Wipe Out Wraps',         grade: 'commando',  ref: 8,  src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: false },
+          { name: 'Private Maggot Muncher', grade: 'commando',  ref: 7,  src: 'est', strangeMult: 4, unusualBaseKeys: 16, canUnusual: false },
+          // Mercenary
+          { name: 'Antarctic Eyewear',      grade: 'mercenary', ref: 5.0, src: 'stn', strangeMult: 7, unusualBaseKeys: 40, canUnusual: true },
+          { name: 'The Tundra Top',         grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 4, unusualBaseKeys: 16, canUnusual: true },
+          { name: 'Airborne Attire',        grade: 'mercenary', ref: 5.0, src: 'est', strangeMult: 5, unusualBaseKeys: 16, canUnusual: false },
+          { name: 'Flakcatcher',            grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false },
+          { name: 'Airtight Arsonist',      grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: true },
+          { name: 'Robin Walkers',          grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false }
+        ]
+      },
+      {
+        id: 'mayflower',
+        series: 102,
+        nameZh: '五月花饰品箱 (Mayflower)',
+        nameEn: 'Mayflower Cosmetic Case',
+        type: 'cosmetic',
+        casePriceRef: 6.0,
+        casePriceSrc: 'est',
+        rosterNote: '完整 14/14 件 · 代表作 Bedouin Bandana & Dead Head',
+        effects: CLASSIC_COSMETIC_EFFECTS,
+        items: [
+          // Elite
+          { name: 'Bedouin Bandana',       grade: 'elite',     ref: K(4, 51.44), src: 'stn', strangeRef: K(14, 5.66), unusualBaseKeys: 120, canUnusual: true },
+          // Assassin
+          { name: 'Dead Head',             grade: 'assassin',  ref: K(12, 47.77), src: 'stn', strangeMult: 4, unusualBaseKeys: 80, canUnusual: false },
+          { name: 'Lurking Legionnaire',   grade: 'assassin',  ref: 55, src: 'est', strangeMult: 4, unusualBaseKeys: 30, canUnusual: false },
+          // Commando
+          { name: 'Dayjogger',             grade: 'commando',  ref: 10, src: 'est', strangeMult: 5, unusualBaseKeys: 24, canUnusual: true },
+          { name: "Demo's Dustcatcher",    grade: 'commando',  ref: 8,  src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: false },
+          { name: 'Dad Duds',              grade: 'commando',  ref: 8,  src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: false },
+          { name: 'Surgical Survivalist',  grade: 'commando',  ref: 7,  src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: false },
+          // Mercenary
+          { name: 'Airdog',                grade: 'mercenary', ref: 4.5, src: 'est', strangeMult: 5, unusualBaseKeys: 20, canUnusual: true },
+          { name: 'Courtly Cuirass',       grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: false },
+          { name: "Herald's Helm",         grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: true },
+          { name: "Squire's Sabatons",     grade: 'mercenary', ref: 3.2, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false },
+          { name: "Patriot's Pouches",     grade: 'mercenary', ref: 5.0, src: 'est', strangeMult: 5, unusualBaseKeys: 14, canUnusual: false },
+          { name: 'Gauzed Gaze',           grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: false },
+          { name: 'Scoped Spartan',        grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 4, unusualBaseKeys: 16, canUnusual: false }
+        ]
+      },
+      {
+        id: 'winter_2017',
+        series: 117,
+        nameZh: '2017 冬季饰品箱',
+        nameEn: 'Winter 2017 Cosmetic Case',
+        type: 'cosmetic',
+        casePriceRef: 6.66,
+        casePriceSrc: 'stn',
+        rosterNote: '已录入核实核心饰品 7/20 件 · 含 Cat\'s Pajamas',
+        effects: CLASSIC_COSMETIC_EFFECTS,
+        items: [
+          { name: 'Balloonihoodie',    grade: 'elite',     ref: K(2, 10),   src: 'est', strangeMult: 5, unusualBaseKeys: 45, canUnusual: true },
+          { name: "The Cat's Pajamas", grade: 'assassin',  ref: K(5, 3.11), src: 'stn', strangeMult: 4, unusualBaseKeys: 120, canUnusual: true },
+          { name: 'Coldfront Carapace',grade: 'commando',  ref: 12, src: 'est', strangeMult: 5, unusualBaseKeys: 20, canUnusual: false },
+          { name: 'Hungover Hero',     grade: 'commando',  ref: 10, src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: true },
+          { name: 'Blast Blocker',     grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: false },
+          { name: 'Caribou Companion', grade: 'mercenary', ref: 5.0, src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: false },
+          { name: 'Pocket Santa',      grade: 'mercenary', ref: 4.5, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: false }
+        ]
+      },
+      {
+        id: 'summer_2020',
+        series: 127,
+        nameZh: '2020 夏季饰品箱',
+        nameEn: 'Summer 2020 Cosmetic Case',
+        type: 'cosmetic',
+        casePriceRef: 2.5,
+        casePriceSrc: 'est',
+        rosterNote: '完整 22/22 件 · 官方分级与稀有资格全部核实',
+        effects: CLASSIC_COSMETIC_EFFECTS,
+        items: [
+          // Elite
+          { name: 'Hypno-Eyes',           grade: 'elite',     ref: K(32, 63.44), src: 'stn', strangeMult: 3.5, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Breadcrab',            grade: 'elite',     ref: K(6, 58.22),  src: 'stn', strangeMult: 4.5, unusualBaseKeys: 80, canUnusual: true },
+          // Assassin
+          { name: 'Hawk Warrior',         grade: 'assassin',  ref: 28, src: 'est', strangeMult: 5, unusualBaseKeys: 28, canUnusual: true },
+          { name: 'Smoking Jacket',       grade: 'assassin',  ref: 22, src: 'est', strangeMult: 5, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Loaf Loafers',         grade: 'assassin',  ref: K(4, 5.0), src: 'stn', strangeMult: 4, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Flamehawk',            grade: 'assassin',  ref: 20, src: 'est', strangeMult: 5, unusualBaseKeys: 24, canUnusual: true },
+          // Commando
+          { name: 'Flatliner',            grade: 'commando',  ref: 16, src: 'est', strangeMult: 5, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Breach and Bomb',      grade: 'commando',  ref: 10, src: 'est', strangeMult: 4, unusualBaseKeys: 20, canUnusual: true },
+          { name: "Bird's Eye Viewer",    grade: 'commando',  ref: 9,  src: 'est', strangeMult: 4, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Hazard Headgear',      grade: 'commando',  ref: 8,  src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: true },
+          { name: 'Tools of the Tourist', grade: 'commando',  ref: 7,  src: 'est', strangeMult: 4, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Momma Kiev',           grade: 'commando',  ref: 14, src: 'est', strangeMult: 5, unusualBaseKeys: 0, canUnusual: false },
+          // Mercenary
+          { name: 'Fire Fighter',         grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 4, unusualBaseKeys: 16, canUnusual: true },
+          { name: 'Self-Care',            grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Bazaar Bauble',        grade: 'mercenary', ref: 3.2, src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: true },
+          { name: 'Crabe de Chapeau',     grade: 'mercenary', ref: 4.5, src: 'est', strangeMult: 5, unusualBaseKeys: 18, canUnusual: true },
+          { name: 'Poolside Polo',        grade: 'mercenary', ref: 4.11, src: 'stn', strangeMult: 4, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'California Cap',       grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: true },
+          { name: 'Soda Specs',           grade: 'mercenary', ref: 3.8, src: 'est', strangeMult: 4, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Sophisticated Smoker', grade: 'mercenary', ref: 4.0, src: 'est', strangeMult: 5, unusualBaseKeys: 18, canUnusual: true },
+          { name: 'Jarmaments',           grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 0, canUnusual: false },
+          { name: 'Head Of Defense',      grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: true }
+        ]
+      },
+      {
+        id: 'violet_vermin',
+        series: 120,
+        nameZh: '紫色害虫石匣 (Violet Vermin)',
+        nameEn: 'Violet Vermin Case',
+        type: 'cosmetic',
+        casePriceRef: 2.0,
+        casePriceSrc: 'est',
+        rosterNote: '已录入核实核心饰品 15/20 件 · 含 Lucky Cat Hat',
+        effects: CLASSIC_COSMETIC_EFFECTS,
+        items: [
+          { name: 'Lucky Cat Hat',             grade: 'assassin',  ref: K(6, 37.55), src: 'stn', strangeRef: K(34, 51.55), unusualBaseKeys: 65, canUnusual: true },
+          { name: 'Terror-Antula',             grade: 'assassin',  ref: 22, src: 'est', strangeMult: 5, unusualBaseKeys: 26, canUnusual: true },
+          { name: 'Defragmenting Hard Hat 17%',grade: 'assassin',  ref: 20, src: 'est', strangeMult: 5, unusualBaseKeys: 24, canUnusual: true },
+          { name: 'Aim Assistant',             grade: 'commando',  ref: 10, src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: false },
+          { name: 'Mr. Quackers',              grade: 'commando',  ref: 14, src: 'est', strangeMult: 5, unusualBaseKeys: 24, canUnusual: true },
+          { name: 'Vampire Vanquisher',        grade: 'commando',  ref: 11, src: 'est', strangeMult: 5, unusualBaseKeys: 20, canUnusual: true },
+          { name: 'Athenian Attire',           grade: 'commando',  ref: 9,  src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: false },
+          { name: 'Deadbeats',                 grade: 'mercenary', ref: 4.5, src: 'est', strangeMult: 5, unusualBaseKeys: 20, canUnusual: true },
+          { name: 'Olympic Leapers',           grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false },
+          { name: 'Mann-O-War',                grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: true },
+          { name: 'Highway Star',              grade: 'mercenary', ref: 3.2, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: true },
+          { name: "Murderer's Motif",          grade: 'mercenary', ref: 3.5, src: 'est', strangeMult: 4, unusualBaseKeys: 15, canUnusual: true },
+          { name: "Bandit's Boots",            grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false },
+          { name: "Hephaistos' Handcraft",     grade: 'mercenary', ref: 3.0, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false },
+          { name: 'Tank Top',                  grade: 'mercenary', ref: 3.8, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: true }
+        ]
+      },
+      {
+        id: 'gargoyle',
+        series: 98,
+        nameZh: '石像鬼石匣 (Gargoyle)',
+        nameEn: 'Gargoyle Case',
+        type: 'cosmetic',
+        casePriceRef: 6.5,
+        casePriceSrc: 'est',
+        rosterNote: '已录入核实核心饰品 14 件 · 头奖 Catastrophic Companions',
+        effects: CLASSIC_COSMETIC_EFFECTS,
+        items: [
+          { name: 'Catastrophic Companions', grade: 'elite',     ref: K(145, 15), src: 'stn', strangeRef: K(777, 29.55), unusualBaseKeys: 180, canUnusual: false },
+          { name: "Dead'er Alive",           grade: 'assassin',  ref: 45, src: 'est', strangeMult: 4.5, unusualBaseKeys: 32, canUnusual: false },
+          { name: "Arthropod's Aspect",      grade: 'assassin',  ref: 35, src: 'est', strangeMult: 4.5, unusualBaseKeys: 28, canUnusual: true },
+          { name: 'Grim Tweeter',            grade: 'commando',  ref: 16, src: 'est', strangeMult: 4, unusualBaseKeys: 18, canUnusual: false },
+          { name: "Neptune's Nightmare",     grade: 'commando',  ref: 18, src: 'est', strangeMult: 4.5, unusualBaseKeys: 22, canUnusual: true },
+          { name: 'Iron Lung',               grade: 'commando',  ref: 12, src: 'est', strangeMult: 4, unusualBaseKeys: 16, canUnusual: false },
+          { name: "Death Racer's Helmet",    grade: 'commando',  ref: 15, src: 'est', strangeMult: 4, unusualBaseKeys: 22, canUnusual: true },
+          { name: 'Thrilling Tracksuit',     grade: 'mercenary', ref: 57.33, src: 'stn', strangeMult: 3.5, unusualBaseKeys: 14, canUnusual: false },
+          { name: 'El Caballero',            grade: 'mercenary', ref: 6.0, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: false },
+          { name: "B'aaarrgh-n-Bicorne",     grade: 'mercenary', ref: 5.0, src: 'est', strangeMult: 4, unusualBaseKeys: 16, canUnusual: true },
+          { name: 'El Patron',               grade: 'mercenary', ref: 5.0, src: 'est', strangeMult: 4, unusualBaseKeys: 14, canUnusual: false },
+          { name: 'The Face of Mercy',       grade: 'mercenary', ref: 6.0, src: 'est', strangeMult: 4, unusualBaseKeys: 16, canUnusual: false },
+          { name: 'Roboot',                  grade: 'mercenary', ref: 4.5, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false },
+          { name: "B'aaarrgh-n-Britches",    grade: 'mercenary', ref: 4.5, src: 'est', strangeMult: 4, unusualBaseKeys: 12, canUnusual: false }
+        ]
+      },
+      {
+        id: 'summer_2023_wp',
+        series: 141,
+        nameZh: '2023 夏季战绘箱',
+        nameEn: 'Summer 2023 War Paint Case',
+        type: 'warpaint',
+        casePriceRef: 1.22,
+        casePriceSrc: 'stn',
+        rosterNote: '完整 10/10 款社区战绘 · 含磨损与 Hot/Isotope/Cool 特效',
+        effects: WARPAINT_EFFECTS,
+        items: [
+          { name: 'Secretly Serviced War Paint', grade: 'assassin',  ref: 59.0, src: 'stn', strangeMult: 4.0, unusualBaseKeys: 45, canUnusual: true },
+          { name: 'Sky Stallion War Paint',      grade: 'commando',  ref: 37.88, src: 'stn', strangeMult: 3.8, unusualBaseKeys: 32, canUnusual: true },
+          { name: 'Deadly Dragon War Paint',     grade: 'commando',  ref: 9.77, src: 'stn', strangeMult: 4.5, unusualBaseKeys: 28, canUnusual: true },
+          { name: 'Mechanized Monster War Paint',grade: 'commando',  ref: 10.0, src: 'est', strangeMult: 4.0, unusualBaseKeys: 26, canUnusual: true },
+          { name: 'Warborn War Paint',           grade: 'commando',  ref: 12.0, src: 'est', strangeMult: 4.0, unusualBaseKeys: 26, canUnusual: true },
+          { name: 'Team Serviced War Paint',     grade: 'mercenary', ref: 4.11, src: 'stn', strangeMult: 6.0, unusualBaseKeys: 24, canUnusual: true },
+          { name: 'Bomb Carrier War Paint',      grade: 'mercenary', ref: 4.0,  src: 'stn', strangeRef: K(1, 16.44), unusualBaseKeys: 22, canUnusual: true },
+          { name: 'Steel Brushed War Paint',     grade: 'mercenary', ref: 5.5,  src: 'est', strangeMult: 4.5, unusualBaseKeys: 20, canUnusual: true },
+          { name: 'Pacific Peacemaker War Paint',grade: 'mercenary', ref: 4.5,  src: 'est', strangeMult: 4.0, unusualBaseKeys: 18, canUnusual: true },
+          { name: 'Business Class War Paint',    grade: 'mercenary', ref: 4.0,  src: 'est', strangeMult: 4.0, unusualBaseKeys: 18, canUnusual: true }
+        ]
+      }
+    ];
+
+    // ===== 状态与本地存储 =====
+    const STORAGE_KEY = 'tf2_evergreen_sim_v1';
+    let state = {
+      activeCaseId: 'crimson_cache',
+      keyRef: 65.39,
+      keyUsd: 1.67,
+      keyCny: 12.0,
+      smissmasActive: true,
+      skipAnim: false,
+      soundOn: true,
+      customPrices: {}, // key: item.name -> ref
+      history: []       // { id, caseId, caseZh, name, grade, strange, unusual, effect, wear, valueRef, costRef, time }
+    };
+    let isRolling = false;
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ===== 工具函数 =====
+    function playTone(freq, dur, type = 'triangle', vol = 0.05) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playUnboxFanfare(drop) {
+      if (drop.unusual) {
+        [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => playTone(f, 0.38, 'sine', 0.08), i * 85));
+      } else if (drop.grade === 'elite') {
+        [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.28, 'triangle', 0.07), i * 75));
+      } else if (drop.grade === 'assassin') {
+        [392, 494, 587].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.06), i * 65));
+      } else {
+        playTone(320, 0.14, 'triangle', 0.045);
+      }
+    }
+
+    function getItemBaseRef(item) {
+      if (state.customPrices[item.name] !== undefined) return Number(state.customPrices[item.name]);
+      return item.ref;
+    }
+
+    function formatRef(ref) {
+      const kr = state.keyRef || 65.39;
+      if (Math.abs(ref) >= kr) {
+        const sign = ref < 0 ? '-' : '';
+        const abs = Math.abs(ref);
+        const k = Math.floor(abs / kr);
+        const r = (abs - k * kr).toFixed(2);
+        return `${sign}${k} Key ${r} ref`;
+      }
+      return `${ref.toFixed(2)} ref`;
+    }
+
+    function refToKeys(ref) { return ref / (state.keyRef || 65.39); }
+    function refToCny(ref) { return refToKeys(ref) * (state.keyCny || 12); }
+
+    function buildLinks(name, quality = 'Unique') {
+      const stnName = name.replace(/ /g, '+');
+      const bpQuality = quality === 'Unusual' ? 'Unusual' : quality === 'Strange' ? 'Strange' : 'Unique';
+      const wikiSlug = name.replace(/ War Paint$/, '').replace(/ /g, '_');
+      return {
+        stn: `https://stntrading.eu/item/tf2/${stnName.replace(/['"]/g, m => encodeURIComponent(m))}`,
+        bp: `https://backpack.tf/stats/${bpQuality}/${encodeURIComponent(name)}/Tradable/Craftable`,
+        wiki: `https://wiki.teamfortress.com/wiki/${encodeURIComponent(wikiSlug)}/zh-hans`
+      };
+    }
+
+    function getActiveCase() {
+      return CASES.find(c => c.id === state.activeCaseId) || CASES[0];
+    }
+
+    function pickWeighted(list, weightFn) {
+      const total = list.reduce((s, x) => s + weightFn(x), 0);
+      let r = Math.random() * total;
+      for (const x of list) {
+        r -= weightFn(x);
+        if (r <= 0) return x;
+      }
+      return list[list.length - 1];
+    }
+
+    function rollSingle(caseObj) {
+      const isUnusual = Math.random() < UNUSUAL_CHANCE;
+      const isStrange = Math.random() < STRANGE_CHANCE;
+
+      let chosenItem;
+      if (isUnusual) {
+        const eligible = caseObj.items.filter(i => i.canUnusual);
+        const pool = eligible.length ? eligible : caseObj.items;
+        // 稀有出货也按对应分级权重抽取
+        chosenItem = pickWeighted(pool, x => GRADE_INFO[x.grade].weight);
+      } else {
+        const availableGrades = Object.keys(GRADE_INFO).filter(g => caseObj.items.some(i => i.grade === g));
+        const g = pickWeighted(availableGrades, x => GRADE_INFO[x].weight);
+        const bucket = caseObj.items.filter(i => i.grade === g);
+        chosenItem = bucket[Math.floor(Math.random() * bucket.length)];
+      }
+
+      let wear = null;
+      if (caseObj.type === 'warpaint') {
+        wear = pickWeighted(WEARS, w => w.weight);
+      }
+
+      let effect = null;
+      if (isUnusual) {
+        const pool = (caseObj.type === 'cosmetic' && state.smissmasActive)
+          ? SMISSMAS_2026_EFFECTS
+          : caseObj.effects;
+        effect = pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      // 计算参考价值（ref）
+      let baseRef = getItemBaseRef(chosenItem);
+      if (wear) baseRef *= wear.mult;
+
+      let valueRef = baseRef;
+      let priceSrc = state.customPrices[chosenItem.name] !== undefined ? 'cust' : chosenItem.src;
+
+      if (isUnusual) {
+        const baseK = chosenItem.unusualBaseKeys || 20;
+        const mult = state.smissmasActive && caseObj.type === 'cosmetic' ? 1.25 : 1.0;
+        const wearMult = wear ? (0.55 + wear.mult * 0.45) : 1;
+        valueRef = baseK * mult * wearMult * (state.keyRef || 65.39) * (isStrange ? 1.6 : 1);
+        priceSrc = 'est';
+      } else if (isStrange) {
+        if (chosenItem.strangeRef && state.customPrices[chosenItem.name] === undefined) {
+          valueRef = chosenItem.strangeRef * (wear ? wear.mult : 1);
+        } else {
+          valueRef = baseRef * (chosenItem.strangeMult || 4.0);
+          priceSrc = 'est';
+        }
+      }
+
+      const costRef = (state.keyRef || 65.39) + caseObj.casePriceRef;
+      return {
+        id: Date.now() + Math.random(),
+        caseId: caseObj.id,
+        caseZh: caseObj.nameZh,
+        name: chosenItem.name,
+        grade: chosenItem.grade,
+        strange: isStrange,
+        unusual: isUnusual,
+        effect,
+        wear,
+        priceSrc,
+        valueRef: Math.round(valueRef * 100) / 100,
+        costRef: Math.round(costRef * 100) / 100,
+        time: new Date().toLocaleTimeString('zh-CN', { hour12: false })
+      };
+    }
+
+    function displayName(d) {
+      const parts = [];
+      if (d.strange) parts.push('Strange');
+      if (d.unusual) parts.push('Unusual');
+      parts.push(d.name);
+      if (d.wear) parts.push(`(${d.wear.zh})`);
+      return parts.join(' ');
+    }
+
+    function makeCardEl(drop) {
+      const div = document.createElement('div');
+      div.className = `r-card grade-${drop.grade}${drop.unusual ? ' is-unusual' : ''}${drop.strange ? ' is-strange' : ''}`;
+      const gInfo = GRADE_INFO[drop.grade];
+      const badgeColor = drop.unusual ? '#c88cff' : drop.strange ? '#ff9955' : gInfo.color;
+      const badgeText = drop.unusual ? `★ RARE · ${gInfo.label}` : drop.strange ? `STRANGE · ${gInfo.label}` : gInfo.label;
+      div.innerHTML = `
+        <div class="r-grade-label" style="color:${badgeColor}">${badgeText}</div>
+        <div class="r-title">${drop.name}</div>
+        <div class="r-sub">${drop.effect ? '特效: ' + drop.effect : (drop.wear ? drop.wear.zh : formatRef(drop.valueRef))}</div>
+      `;
+      return div;
+    }
+
+    // ===== 渲染逻辑 =====
+    function renderCases() {
+      const grid = document.getElementById('caseGrid');
+      grid.innerHTML = '';
+      CASES.forEach(c => {
+        const card = document.createElement('div');
+        card.className = `case-card${c.id === state.activeCaseId ? ' active' : ''}`;
+        const totalCost = (state.keyRef || 65.39) + c.casePriceRef;
+        card.innerHTML = `
+          <div class="case-top">
+            <span>Series #${c.series}</span>
+            <span class="case-tag ${c.type === 'warpaint' ? 'wp' : ''}">${c.type === 'warpaint' ? '战绘箱' : '饰品箱'}</span>
+          </div>
+          <div class="case-name-zh">${c.nameZh}</div>
+          <div class="case-name-en">${c.nameEn}</div>
+          <div class="case-meta">
+            <span>箱子 ≈ ${c.casePriceRef.toFixed(2)} ref</span>
+            <span class="price-ref">≈ ¥${refToCny(totalCost).toFixed(1)}/次</span>
+          </div>
+        `;
+        card.onclick = () => {
+          if (isRolling) return;
+          state.activeCaseId = c.id;
+          saveState();
+          renderCases();
+          renderStageInfo();
+          renderContentsTable();
+          seedRoulettePreview();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function renderStageInfo() {
+      const c = getActiveCase();
+      document.getElementById('activeCaseTitle').textContent = `${c.nameZh} · #${c.series}`;
+      document.getElementById('activeCaseDesc').textContent = `${c.rosterNote} · 箱子参考价 ${c.casePriceRef.toFixed(2)} ref (${c.casePriceSrc === 'stn' ? 'STN' : '估算'})`;
+      const links = buildLinks(c.nameEn, 'Unique');
+      document.getElementById('activeCaseLinks').innerHTML = `
+        <a class="ext-link" href="${links.stn}" target="_blank" rel="noopener">STN 查箱子 ↗</a>
+        <a class="ext-link" href="${links.bp}" target="_blank" rel="noopener">BP 查箱子 ↗</a>
+        <a class="ext-link" href="${links.wiki}" target="_blank" rel="noopener">TF2 Wiki ↗</a>
+      `;
+    }
+
+    function seedRoulettePreview() {
+      const c = getActiveCase();
+      const track = document.getElementById('rouletteTrack');
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = '';
+      for (let i = 0; i < 16; i++) {
+        const fake = rollSingle(c);
+        track.appendChild(makeCardEl(fake));
+      }
+    }
+
+    function showResultBanner(drop) {
+      const banner = document.getElementById('resultBanner');
+      const gInfo = GRADE_INFO[drop.grade];
+      banner.style.borderLeftColor = drop.unusual ? '#a464e0' : gInfo.color;
+      banner.classList.add('show');
+
+      const nameEl = document.getElementById('resName');
+      nameEl.style.color = drop.unusual ? '#d8a9ff' : drop.strange ? '#ff9f59' : gInfo.color;
+      nameEl.textContent = displayName(drop) + (drop.effect ? ` · ★ ${drop.effect}` : '');
+
+      const srcLabel = drop.priceSrc === 'stn'
+        ? '<span class="src-badge src-stn">STN</span>'
+        : drop.priceSrc === 'cust'
+        ? '<span class="src-badge src-cust">自定义</span>'
+        : '<span class="src-badge src-est">估算</span>';
+      const profit = drop.valueRef - drop.costRef;
+      const pCls = profit >= 0 ? 'pos' : 'neg';
+      document.getElementById('resMeta').innerHTML = `
+        <span>${gInfo.label}</span>
+        <span>估价: <strong>${formatRef(drop.valueRef)}</strong> (≈ ¥${refToCny(drop.valueRef).toFixed(2)})${srcLabel}</span>
+        <span class="${pCls}">本抽盈亏: ${profit >= 0 ? '+' : ''}${formatRef(profit)}</span>
+      `;
+
+      const q = drop.unusual ? 'Unusual' : drop.strange ? 'Strange' : 'Unique';
+      const links = buildLinks(drop.name, q);
+      document.getElementById('resLinks').innerHTML = `
+        <a class="ext-link" href="${links.stn}" target="_blank" rel="noopener">STN ↗</a>
+        <a class="ext-link" href="${links.bp}" target="_blank" rel="noopener">Backpack.tf ↗</a>
+        <a class="ext-link" href="${links.wiki}" target="_blank" rel="noopener">Wiki ↗</a>
+      `;
+    }
+
+    function renderStats() {
+      const h = state.history;
+      const count = h.length;
+      const cost = h.reduce((s, d) => s + d.costRef, 0);
+      const val = h.reduce((s, d) => s + d.valueRef, 0);
+      const profit = val - cost;
+      const roi = cost > 0 ? (val / cost) * 100 : 0;
+
+      document.getElementById('stCount').textContent = count;
+      const unusualCount = h.filter(d => d.unusual).length;
+      const strangeCount = h.filter(d => d.strange).length;
+      document.getElementById('stUnusualRate').textContent = `稀有: ${unusualCount} · 奇异: ${strangeCount}`;
+
+      document.getElementById('stCost').textContent = formatRef(cost);
+      document.getElementById('stCostAlt').textContent = `${refToKeys(cost).toFixed(2)} Key / ¥${refToCny(cost).toFixed(1)}`;
+      document.getElementById('stValue').textContent = formatRef(val);
+      document.getElementById('stValueAlt').textContent = `${refToKeys(val).toFixed(2)} Key / ¥${refToCny(val).toFixed(1)}`;
+
+      const pEl = document.getElementById('stProfit');
+      pEl.textContent = `${profit >= 0 ? '+' : ''}${formatRef(profit)}`;
+      pEl.className = `stat-value ${profit >= 0 ? 'pos' : 'neg'}`;
+      document.getElementById('stRoi').textContent = count > 0 ? `回报率 ROI: ${roi.toFixed(1)}%` : 'ROI: —';
+
+      const gc = { mercenary: 0, commando: 0, assassin: 0, elite: 0 };
+      h.forEach(d => { gc[d.grade] = (gc[d.grade] || 0) + 1; });
+      document.getElementById('gradePills').innerHTML = Object.entries(GRADE_INFO).map(([k, info]) =>
+        `<span class="pill"><span class="dot" style="background:${info.color}"></span>${info.label}: <strong>${gc[k]}</strong></span>`
+      ).join('') + `<span class="pill"><span class="dot" style="background:var(--q-unusual)"></span>稀有: <strong>${unusualCount}</strong></span>`
+        + `<span class="pill"><span class="dot" style="background:var(--q-strange)"></span>奇异: <strong>${strangeCount}</strong></span>`;
+    }
+
+    function renderInventory() {
+      const filter = document.getElementById('invFilter').value;
+      const sort = document.getElementById('invSort').value;
+      let list = [...state.history];
+      if (filter === 'unusual') list = list.filter(d => d.unusual);
+      if (filter === 'strange') list = list.filter(d => d.strange);
+      if (filter === 'high') list = list.filter(d => d.valueRef >= (state.keyRef || 65.39));
+      if (sort === 'value') list.sort((a, b) => b.valueRef - a.valueRef);
+
+      const body = document.getElementById('invBody');
+      const empty = document.getElementById('invEmpty');
+      if (!list.length) {
+        body.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+      body.innerHTML = list.slice(0, 200).map(d => {
+        const g = GRADE_INFO[d.grade];
+        const q = d.unusual ? 'Unusual' : d.strange ? 'Strange' : 'Unique';
+        const links = buildLinks(d.name, q);
+        const nameColor = d.unusual ? '#d8a9ff' : d.strange ? '#ff9f59' : g.color;
+        const srcBadge = d.priceSrc === 'stn'
+          ? '<span class="src-badge src-stn">STN</span>'
+          : d.priceSrc === 'cust'
+          ? '<span class="src-badge src-cust">自定</span>'
+          : '<span class="src-badge src-est">估算</span>';
+        return `
+          <tr>
+            <td style="color:${nameColor};font-weight:700;">
+              ${displayName(d)}
+              ${d.effect ? `<div style="font-size:10px;color:#e3baff;">★ ${d.effect}</div>` : ''}
+            </td>
+            <td style="color:var(--muted);">${d.caseZh}</td>
+            <td><span class="dot" style="background:${g.color};margin-right:4px;"></span>${g.label}${d.wear ? ` · ${d.wear.zh}` : ''}</td>
+            <td><strong>${formatRef(d.valueRef)}</strong>${srcBadge}<div style="font-size:10px;color:var(--muted);">¥${refToCny(d.valueRef).toFixed(2)}</div></td>
+            <td>
+              <a class="ext-link" href="${links.stn}" target="_blank" rel="noopener">STN</a>
+              <a class="ext-link" href="${links.bp}" target="_blank" rel="noopener">BP</a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderContentsTable() {
+      const c = getActiveCase();
+      const body = document.getElementById('contentsBody');
+      const order = { elite: 0, assassin: 1, commando: 2, mercenary: 3 };
+      const sorted = [...c.items].sort((a, b) => order[a.grade] - order[b.grade] || getItemBaseRef(b) - getItemBaseRef(a));
+      body.innerHTML = sorted.map(item => {
+        const g = GRADE_INFO[item.grade];
+        const baseRef = getItemBaseRef(item);
+        const isCust = state.customPrices[item.name] !== undefined;
+        const links = buildLinks(item.name, 'Unique');
+        const badge = isCust
+          ? '<span class="src-badge src-cust">已改价</span>'
+          : item.src === 'stn'
+          ? '<span class="src-badge src-stn">STN</span>'
+          : '<span class="src-badge src-est">估算</span>';
+        return `
+          <tr>
+            <td style="color:${g.color};font-weight:700;">${g.label}</td>
+            <td>
+              ${item.name}
+              ${!item.canUnusual ? '<span style="font-size:10px;color:var(--muted);"> (无常规稀有)</span>' : ''}
+              ${item.note ? `<div style="font-size:10px;color:var(--muted);">${item.note}</div>` : ''}
+            </td>
+            <td>
+              <input class="price-edit-input" type="number" step="0.1" min="0"
+                data-item="${item.name.replace(/"/g, '&quot;')}" value="${baseRef.toFixed(2)}" /> ref
+            </td>
+            <td>${refToKeys(baseRef).toFixed(2)} Key</td>
+            <td>${badge}</td>
+            <td>
+              <a class="ext-link" href="${links.stn}" target="_blank" rel="noopener">STN</a>
+              <a class="ext-link" href="${links.bp}" target="_blank" rel="noopener">BP</a>
+              <a class="ext-link" href="${links.wiki}" target="_blank" rel="noopener">Wiki</a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      body.querySelectorAll('.price-edit-input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const itemName = inp.dataset.item;
+          const v = parseFloat(inp.value);
+          if (!isNaN(v) && v >= 0) {
+            state.customPrices[itemName] = v;
+            saveState();
+            renderContentsTable();
+          }
+        });
+      });
+    }
+
+    // ===== 开箱流程 =====
+    function commitDrop(drop) {
+      state.history.unshift(drop);
+      saveState();
+      renderStats();
+      renderInventory();
+      showResultBanner(drop);
+    }
+
+    function openOne() {
+      if (isRolling) return;
+      const caseObj = getActiveCase();
+      const winner = rollSingle(caseObj);
+
+      if (state.skipAnim) {
+        commitDrop(winner);
+        playUnboxFanfare(winner);
+        return;
+      }
+
+      isRolling = true;
+      document.getElementById('btnOpen1').disabled = true;
+      document.getElementById('btnOpen10').disabled = true;
+
+      const wrap = document.getElementById('rouletteWrap');
+      const track = document.getElementById('rouletteTrack');
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0px)';
+      track.innerHTML = '';
+
+      const totalCards = 46;
+      const winIndex = 36;
+      for (let i = 0; i < totalCards; i++) {
+        const d = i === winIndex ? winner : rollSingle(caseObj);
+        track.appendChild(makeCardEl(d));
+      }
+
+      const firstCard = track.children[0];
+      const cardW = firstCard ? firstCard.getBoundingClientRect().width : 148;
+      const gap = 8;
+      const jitter = (Math.random() - 0.5) * (cardW * 0.55);
+      const targetX = (wrap.clientWidth / 2) - (winIndex * (cardW + gap) + cardW / 2 + jitter);
+
+      // 强制回流后开始滚动动画
+      track.getBoundingClientRect();
+      track.style.transition = 'transform 3.6s cubic-bezier(0.11, 0.78, 0.12, 1)';
+      track.style.transform = `translateX(${targetX}px)`;
+
+      // 模拟滚轮咔哒声
+      if (state.soundOn) {
+        [0, 120, 260, 420, 610, 820, 1080, 1400, 1780, 2240, 2800].forEach(t => {
+          setTimeout(() => playTone(680, 0.03, 'square', 0.016), t);
+        });
+      }
+
+      setTimeout(() => {
+        isRolling = false;
+        document.getElementById('btnOpen1').disabled = false;
+        document.getElementById('btnOpen10').disabled = false;
+        commitDrop(winner);
+        playUnboxFanfare(winner);
+      }, 3750);
+    }
+
+    function openTen() {
+      if (isRolling) return;
+      const caseObj = getActiveCase();
+      let best = null;
+      for (let i = 0; i < 10; i++) {
+        const d = rollSingle(caseObj);
+        state.history.unshift(d);
+        if (!best || d.valueRef > best.valueRef) best = d;
+      }
+      saveState();
+      renderStats();
+      renderInventory();
+      if (best) {
+        showResultBanner(best);
+        playUnboxFanfare(best);
+      }
+    }
+
+    // ===== 初始化事件绑定 =====
+    function init() {
+      loadState();
+      const cfgKeyRef = document.getElementById('cfgKeyRef');
+      const cfgKeyUsd = document.getElementById('cfgKeyUsd');
+      const cfgKeyCny = document.getElementById('cfgKeyCny');
+      const cfgSmissmas = document.getElementById('cfgSmissmas');
+      const cfgSkipAnim = document.getElementById('cfgSkipAnim');
+      const cfgSound = document.getElementById('cfgSound');
+
+      cfgKeyRef.value = state.keyRef;
+      cfgKeyUsd.value = state.keyUsd;
+      cfgKeyCny.value = state.keyCny;
+      cfgSmissmas.checked = state.smissmasActive;
+      cfgSkipAnim.checked = state.skipAnim;
+      cfgSound.checked = state.soundOn;
+
+      const syncSettings = () => {
+        state.keyRef = Math.max(1, parseFloat(cfgKeyRef.value) || 65.39);
+        state.keyUsd = Math.max(0.1, parseFloat(cfgKeyUsd.value) || 1.67);
+        state.keyCny = Math.max(0.1, parseFloat(cfgKeyCny.value) || 12.0);
+        state.smissmasActive = cfgSmissmas.checked;
+        state.skipAnim = cfgSkipAnim.checked;
+        state.soundOn = cfgSound.checked;
+        saveState();
+        renderCases();
+        renderStats();
+        renderInventory();
+        renderContentsTable();
+      };
+      [cfgKeyRef, cfgKeyUsd, cfgKeyCny, cfgSmissmas, cfgSkipAnim, cfgSound].forEach(el => {
+        el.addEventListener('change', syncSettings);
+      });
+
+      document.getElementById('btnOpen1').addEventListener('click', openOne);
+      document.getElementById('btnOpen10').addEventListener('click', openTen);
+      document.getElementById('btnReset').addEventListener('click', () => {
+        if (isRolling) return;
+        state.history = [];
+        saveState();
+        document.getElementById('resultBanner').classList.remove('show');
+        renderStats();
+        renderInventory();
+      });
+
+      document.getElementById('invFilter').addEventListener('change', renderInventory);
+      document.getElementById('invSort').addEventListener('change', renderInventory);
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      renderCases();
+      renderStageInfo();
+      seedRoulettePreview();
+      renderStats();
+      renderInventory();
+      renderContentsTable();
+    }
+
+    init();
+  </script>
+</body>
+</html>
